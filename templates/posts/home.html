@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Página Inicial{% endblock %}
+
+{% block content %}
+<section>
+    <h1>Bem-vindo{{ user.is_authenticated|yesno:", " }}{{ user.username }}</h1>
+    <p>Esta é a página inicial do seu projeto Django.</p>
+
+    {% if user.is_authenticated %}
+        <hr>
+        <h3>Criar novo post</h3>
+        <form method="post" action="{% url 'posts:home' %}">
+            {% csrf_token %}
+            <textarea name="content" rows="3" placeholder="O que você está pensando?" required></textarea>
+            <button type="submit">Publicar</button>
+        </form>
+    {% else %}
+        <p>Faça <a href="{% url 'login' %}">login</a> ou <a href="{% url 'register' %}">registre-se</a> para começar a postar.</p>
+    {% endif %}
+
+    <hr>
+    <h3>Posts recentes</h3>
+
+    {% if posts %}
+        {% for post in posts %}
+            <article style="border: 1px solid #ddd; padding: 1rem; border-radius: 5px; margin-bottom: 1rem;">
+                <h4>@{{ post.author.username }}</h4>
+                <p>{{ post.content }}</p>
+                <p><small>Publicado em {{ post.created_at|date:"d/m/Y H:i" }}</small></p>
+
+                {% if user.is_authenticated %}
+                    <!-- Botão de Curtir -->
+                    <form method="post" action="{% url 'posts:post-like' post.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">
+                            ❤️ Curtir ({{ post.like_set.count }})
+                        </button>
+                    </form>
+
+                    <!-- Comentários -->
+                    <details style="margin-top: 0.5rem;">
+                        <summary>Comentários 💬</summary>
+
+                        <!-- Lista de comentários -->
+                        <div style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
+                            {% for comment in post.comment_set.all %}
+                                <div style="margin-left: 1rem; border-left: 2px solid #ccc; padding-left: 0.5rem; margin-bottom: 0.5rem;">
+                                    <strong>{{ comment.user.username }}</strong>:
+                                    <span>{{ comment.content }}</span><br>
+                                    <small>{{ comment.created_at|date:"d/m/Y H:i" }}</small>
+                                </div>
+                            {% empty %}
+                                <p style="margin-left: 1rem;">Nenhum comentário ainda.</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Formulário de novo comentário -->
+                        <form method="post" style="margin-top: 0.5rem;">
+                            {% csrf_token %}
+                            <input type="hidden" name="post" value="{{ post.id }}">
+                            <textarea name="content" rows="2" placeholder="Escreva um comentário..." required></textarea>
+                            <button type="submit">Enviar</button>
+                        </form>
+                    </details>
+                {% else %}
+                    <p><em>Faça login para curtir ou comentar.</em></p>
+                {% endif %}
+            </article>
+        {% endfor %}
+    {% else %}
+        <p>Nenhum post ainda.</p>
+    {% endif %}
+</section>
+{% endblock %}
