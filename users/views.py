@@ -1,8 +1,12 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import get_user_model
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
+
+from .forms import UserUpdateForm
 
 User = get_user_model()
 
@@ -40,7 +44,7 @@ def login_view(request):
         if user is not None:
             login(request, user)
             messages.success(request, 'Login realizado com sucesso!')
-            return redirect('home')
+            return redirect('users:home')
         else:
             messages.error(request, 'Usuário ou senha inválidos.')
 
@@ -50,4 +54,43 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     messages.info(request, 'Você saiu da conta.')
-    return redirect('login')
+    return redirect('users:login')
+
+def profile_view(request, username):
+    user_profile = get_object_or_404(User, username=username)
+    return render(request, 'users/profile.html', {
+        'profile_user': user_profile
+    })
+
+@login_required
+def edit_profile_view(request):
+    user_form = UserUpdateForm(instance=request.user)
+    password_form = PasswordChangeForm(request.user)
+
+    if request.method == 'POST':
+
+        if 'update_profile' in request.POST:
+            user_form = UserUpdateForm(
+                request.POST,
+                request.FILES,
+                instance=request.user
+            )
+
+            if user_form.is_valid():
+                user_form.save()
+                messages.success(request, 'Perfil atualizado com sucesso!')
+                return redirect('users:edit-profile')
+
+        elif 'change_password' in request.POST:
+            password_form = PasswordChangeForm(request.user, request.POST)
+
+            if password_form.is_valid():
+                user = password_form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, 'Senha alterada com sucesso!')
+                return redirect('users:edit-profile')
+
+    return render(request, 'users/edit_profile.html', {
+        'user_form': user_form,
+        'password_form': password_form
+    })

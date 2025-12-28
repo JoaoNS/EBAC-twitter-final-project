@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Editar Perfil</h2>
+
+{% if messages %}
+    {% for message in messages %}
+        <p style="color: green;">{{ message }}</p>
+    {% endfor %}
+{% endif %}
+
+<hr>
+
+<h3>Informações do perfil</h3>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ user_form.as_p }}
+    <button type="submit" name="update_profile">Salvar alterações</button>
+</form>
+
+<hr>
+
+<h3>Alterar senha</h3>
+<form method="post">
+    {% csrf_token %}
+    {{ password_form.as_p }}
+    <button type="submit" name="change_password">Alterar senha</button>
+</form>
+
+<a href="{% url 'users:home' %}">← Voltar</a>
+
+{% endblock %}

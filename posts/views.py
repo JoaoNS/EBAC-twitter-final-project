@@ -15,7 +15,7 @@ class PostViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.AllowAny]
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        serializer.save(author=self.request.user)
 
     # Endpoint customizado: /api/posts/{id}/like/
     @action(detail=True, methods=['post'])

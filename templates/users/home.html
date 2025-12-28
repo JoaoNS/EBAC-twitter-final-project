@@ -9,6 +9,9 @@
 
 <div style="margin-top: 20px;">
     <a href="/" class="button">Ir para os Posts</a>
-    <a href="{% url 'logout' %}" class="button" style="background-color: #d9534f;">Sair</a>
+    <a href="{% url 'users:edit-profile' %}">
+        <button>Editar perfil</button>
+    </a>
+    <a href="{% url 'users:logout' %}" class="button" style="background-color: #d9534f;">Sair</a>
 </div>
 {% endblock %}

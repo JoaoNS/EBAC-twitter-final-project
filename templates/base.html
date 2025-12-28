@@ -10,13 +10,13 @@
     <header>
         <h2>Projeto Django</h2>
         <nav>
-            <a href="{% url 'home' %}">Home</a>
+            <a href="{% url 'users:home' %}">Home</a>
             {% if user.is_authenticated %}
-                <a href="{% url 'logout' %}">Sair</a>
-                <a href="{% url 'home' %}">Área do Usuário</a>
+                <a href="{% url 'users:logout' %}">Sair</a>
+                <a href="{% url 'users:home' %}">Área do Usuário</a>
             {% else %}
-                <a href="{% url 'login' %}">Login</a>
-                <a href="{% url 'register' %}">Registrar</a>
+                <a href="{% url 'users:login' %}">Login</a>
+                <a href="{% url 'users:register' %}">Registrar</a>
             {% endif %}
         </nav>
     </header>

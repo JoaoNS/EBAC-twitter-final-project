@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Perfil de {{ profile_user.username }}{% endblock %}
+
+{% block content %}
+<section style="max-width: 600px; margin: auto;">
+
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        {% if profile_user.profile_image %}
+            <img src="{{ profile_user.profile_image.url }}"
+                 style="width: 120px; height: 120px;
+                        border-radius: 50%; object-fit: cover;">
+        {% else %}
+            <img src="https://ui-avatars.com/api/?name={{ profile_user.username }}&size=120"
+                 style="border-radius: 50%;">
+        {% endif %}
+
+        <h2>@{{ profile_user.username }}</h2>
+
+        {% if profile_user.bio %}
+            <p>{{ profile_user.bio }}</p>
+        {% else %}
+            <p><em>Este usuário ainda não escreveu uma bio.</em></p>
+        {% endif %}
+
+        {% if request.user == profile_user %}
+            <a href="{% url 'users:edit-profile' %}">
+                ✏️ Editar perfil
+            </a>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}
