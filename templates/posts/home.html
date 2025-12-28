@@ -10,56 +10,110 @@
     {% if user.is_authenticated %}
         <hr>
         <h3>Criar novo post</h3>
-        <form method="post" action="{% url 'posts:home' %}">
+
+        <!-- Criar post sem reload -->
+        <form onsubmit="submitPost(event)">
             {% csrf_token %}
-            <textarea name="content" rows="3" placeholder="O que você está pensando?" required></textarea>
+            <textarea id="post-content" rows="3"
+                      placeholder="O que você está pensando?" required></textarea>
             <button type="submit">Publicar</button>
         </form>
     {% else %}
-        <p>Faça <a href="{% url 'login' %}">login</a> ou <a href="{% url 'register' %}">registre-se</a> para começar a postar.</p>
+        <p>
+            Faça <a href="{% url 'login' %}">login</a> ou
+            <a href="{% url 'register' %}">registre-se</a> para começar a postar.
+        </p>
     {% endif %}
 
     <hr>
     <h3>Posts recentes</h3>
 
-    {% if posts %}
+    <div id="posts-container">
         {% for post in posts %}
             <article style="border: 1px solid #ddd; padding: 1rem; border-radius: 5px; margin-bottom: 1rem;">
-                <h4>@{{ post.author.username }}</h4>
+
+                <!-- Autor -->
+                <a href="{% url 'users:profile' post.author.username %}"
+                   style="display: flex; align-items: center; gap: 0.5rem;
+                          text-decoration: none; color: inherit;">
+
+                    {% if post.author.profile_image %}
+                        <img src="{{ post.author.profile_image.url }}"
+                             alt="Foto de {{ post.author.username }}"
+                             style="width: 40px; height: 40px;
+                                    border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random"
+                             alt="Avatar padrão"
+                             style="width: 40px; height: 40px; border-radius: 50%;">
+                    {% endif %}
+
+                    <strong>@{{ post.author.username }}</strong>
+                </a>
+
                 <p>{{ post.content }}</p>
-                <p><small>Publicado em {{ post.created_at|date:"d/m/Y H:i" }}</small></p>
+
+                <p>
+                    <small>Publicado em {{ post.created_at|date:"d/m/Y H:i" }}</small>
+                </p>
 
                 {% if user.is_authenticated %}
-                    <!-- Botão de Curtir -->
-                    <form method="post" action="{% url 'posts:post-like' post.id %}" style="display:inline;">
-                        {% csrf_token %}
-                        <button type="submit">
-                            ❤️ Curtir ({{ post.like_set.count }})
-                        </button>
-                    </form>
+                    <!-- Like -->
+                    <button onclick="toggleLike({{ post.id }})">
+                        ❤️ Curtir
+                        (<span id="like-count-{{ post.id }}">{{ post.likes.count }}</span>)
+                    </button>
 
                     <!-- Comentários -->
                     <details style="margin-top: 0.5rem;">
                         <summary>Comentários 💬</summary>
 
                         <!-- Lista de comentários -->
-                        <div style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
-                            {% for comment in post.comment_set.all %}
-                                <div style="margin-left: 1rem; border-left: 2px solid #ccc; padding-left: 0.5rem; margin-bottom: 0.5rem;">
-                                    <strong>{{ comment.user.username }}</strong>:
-                                    <span>{{ comment.content }}</span><br>
-                                    <small>{{ comment.created_at|date:"d/m/Y H:i" }}</small>
+                        <div id="comments-{{ post.id }}" style="margin-top: 0.5rem;">
+                            {% for comment in post.comments.all %}
+                                <div style="display: flex; gap: 0.5rem;
+                                            margin-left: 1rem;
+                                            margin-bottom: 0.75rem;">
+
+                                    <a href="{% url 'users:profile' comment.user.username %}"
+                                       style="text-decoration: none;">
+
+                                        {% if comment.user.profile_image %}
+                                            <img src="{{ comment.user.profile_image.url }}"
+                                                 alt="Foto de {{ comment.user.username }}"
+                                                 style="width: 32px; height: 32px;
+                                                        border-radius: 50%; object-fit: cover;">
+                                        {% else %}
+                                            <img src="https://ui-avatars.com/api/?name={{ comment.user.username }}&background=random"
+                                                 alt="Avatar padrão"
+                                                 style="width: 32px; height: 32px; border-radius: 50%;">
+                                        {% endif %}
+                                    </a>
+
+                                    <div>
+                                        <a href="{% url 'users:profile' comment.user.username %}"
+                                           style="font-weight: bold;
+                                                  text-decoration: none;
+                                                  color: inherit;">
+                                            {{ comment.user.username }}
+                                        </a>
+                                        <span>{{ comment.content }}</span><br>
+                                        <small>{{ comment.created_at|date:"d/m/Y H:i" }}</small>
+                                    </div>
                                 </div>
                             {% empty %}
                                 <p style="margin-left: 1rem;">Nenhum comentário ainda.</p>
                             {% endfor %}
                         </div>
 
-                        <!-- Formulário de novo comentário -->
-                        <form method="post" style="margin-top: 0.5rem;">
+                        <!-- Novo comentário sem reload -->
+                        <form onsubmit="submitComment(event, {{ post.id }})"
+                              style="margin-top: 0.5rem;">
                             {% csrf_token %}
-                            <input type="hidden" name="post" value="{{ post.id }}">
-                            <textarea name="content" rows="2" placeholder="Escreva um comentário..." required></textarea>
+                            <textarea id="comment-content-{{ post.id }}"
+                                      rows="2"
+                                      placeholder="Escreva um comentário..."
+                                      required></textarea>
                             <button type="submit">Enviar</button>
                         </form>
                     </details>
@@ -68,8 +122,109 @@
                 {% endif %}
             </article>
         {% endfor %}
-    {% else %}
-        <p>Nenhum post ainda.</p>
-    {% endif %}
+    </div>
 </section>
+
+<!-- ================== JS ================== -->
+<script>
+/* CSRF */
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(cookie.slice(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const csrftoken = getCookie('csrftoken');
+
+/* LIKE */
+function toggleLike(postId) {
+    fetch(`/api/posts/${postId}/like/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        const span = document.getElementById(`like-count-${postId}`);
+        let count = parseInt(span.innerText);
+
+        if (data.status === 'liked') {
+            span.innerText = count + 1;
+        } else if (data.status === 'unliked') {
+            span.innerText = count - 1;
+        }
+    });
+}
+
+/* CRIAR POST */
+function submitPost(event) {
+    event.preventDefault();
+
+    const content = document.getElementById('post-content').value;
+
+    fetch('/api/posts/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify({ content })
+    })
+    .then(() => location.reload());
+}
+
+/* COMENTAR */
+function submitComment(event, postId) {
+    event.preventDefault();
+
+    const textarea = document.getElementById(`comment-content-${postId}`);
+    const content = textarea.value;
+
+    fetch('/api/comments/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify({
+            content: content,
+            post: postId
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        const commentsDiv = document.getElementById(`comments-${postId}`);
+
+        commentsDiv.innerHTML += `
+        <div style="display: flex; gap: 0.5rem;
+                    margin-left: 1rem; margin-bottom: 0.75rem;">
+            <a href="/users/${data.user.username}/">
+                <img src="${data.user.profile_image ||
+                    'https://ui-avatars.com/api/?name=' + data.user.username}"
+                     style="width: 32px; height: 32px; border-radius: 50%;">
+            </a>
+            <div>
+                <a href="/users/${data.user.username}/"
+                   style="font-weight: bold; text-decoration: none; color: inherit;">
+                   ${data.user.username}
+                </a>
+                <span>${data.content}</span><br>
+                <small>agora</small>
+            </div>
+        </div>
+        `;
+
+        textarea.value = '';
+    });
+}
+</script>
 {% endblock %}

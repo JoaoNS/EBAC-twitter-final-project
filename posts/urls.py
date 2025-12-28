@@ -13,6 +13,7 @@ router.register(r'likes', views.LikeViewSet, basename='like')
 urlpatterns = [
     # Página inicial (HTML)
     path('', views.home_view, name='home'),
+    path('like/<int:post_id>/', views.toggle_like, name='toggle-like'),
 
     # Endpoints da API
     path('api/', include(router.urls)),

@@ -15,7 +15,7 @@ class PostViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.AllowAny]
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        serializer.save(author=self.request.user)
 
     # Endpoint customizado: /api/posts/{id}/like/
     @action(detail=True, methods=['post'])
@@ -33,6 +33,19 @@ class PostViewSet(viewsets.ModelViewSet):
             return Response({'status': 'unliked'}, status=status.HTTP_200_OK)
         return Response({'status': 'liked'}, status=status.HTTP_201_CREATED)
 
+@login_required
+def toggle_like(request, post_id):
+    post = Post.objects.get(id=post_id)
+
+    like, created = Like.objects.get_or_create(
+        user=request.user,
+        post=post
+    )
+
+    if not created:
+        like.delete()
+
+    return redirect('posts:home')
 
 class CommentViewSet(viewsets.ModelViewSet):
     queryset = Comment.objects.all().order_by('-created_at')
