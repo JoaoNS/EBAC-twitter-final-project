@@ -1,3 +1,6 @@
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_POST
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -34,8 +37,9 @@ class PostViewSet(viewsets.ModelViewSet):
         return Response({'status': 'liked'}, status=status.HTTP_201_CREATED)
 
 @login_required
+@require_POST
 def toggle_like(request, post_id):
-    post = Post.objects.get(id=post_id)
+    post = get_object_or_404(Post, id=post_id)
 
     like, created = Like.objects.get_or_create(
         user=request.user,
@@ -45,7 +49,9 @@ def toggle_like(request, post_id):
     if not created:
         like.delete()
 
-    return redirect('posts:home')
+    return JsonResponse({
+        'likes': post.likes.count()
+    })
 
 class CommentViewSet(viewsets.ModelViewSet):
     queryset = Comment.objects.all().order_by('-created_at')
