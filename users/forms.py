@@ -12,3 +12,4 @@ class UserUpdateForm(forms.ModelForm):
             'bio',
             'profile_image'
         ]
+ 

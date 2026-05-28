@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
+from .views import toggle_like
 
 app_name = 'posts'
 
@@ -13,7 +14,7 @@ router.register(r'likes', views.LikeViewSet, basename='like')
 urlpatterns = [
     # Página inicial (HTML)
     path('', views.home_view, name='home'),
-    path('like/<int:post_id>/', views.toggle_like, name='toggle-like'),
+    path('api/posts/<int:post_id>/like/', toggle_like, name='toggle-like'),
 
     # Endpoints da API
     path('api/', include(router.urls)),

@@ -1,229 +1,126 @@
 {% extends 'base.html' %}
-
-{% block title %}Página Inicial{% endblock %}
+{% block title %}Home{% endblock %}
 
 {% block content %}
 <section>
-    <h1>Bem-vindo{{ user.is_authenticated|yesno:", " }}{{ user.username }}</h1>
-    <p>Esta é a página inicial do seu projeto Django.</p>
+    <h1>Bem-vindo, {{ user.username }}</h1>
+
+    <!-- Abas -->
+    <div style="margin-bottom: 1rem;">
+        <a href="?tab=explore"
+           style="margin-right: 1rem; font-weight: {% if tab == 'explore' %}bold{% endif %};">
+            🌍 Explorar
+        </a>
+        <a href="?tab=following"
+           style="font-weight: {% if tab == 'following' %}bold{% endif %};">
+            👥 Seguindo
+        </a>
+    </div>
 
     {% if user.is_authenticated %}
-        <hr>
-        <h3>Criar novo post</h3>
-
-        <!-- Criar post sem reload -->
         <form onsubmit="submitPost(event)">
             {% csrf_token %}
-            <textarea id="post-content" rows="3"
-                      placeholder="O que você está pensando?" required></textarea>
+            <textarea id="post-content" rows="3" required
+                      placeholder="O que você está pensando?"></textarea>
             <button type="submit">Publicar</button>
         </form>
-    {% else %}
-        <p>
-            Faça <a href="{% url 'login' %}">login</a> ou
-            <a href="{% url 'register' %}">registre-se</a> para começar a postar.
-        </p>
     {% endif %}
 
     <hr>
-    <h3>Posts recentes</h3>
 
     <div id="posts-container">
         {% for post in posts %}
-            <article style="border: 1px solid #ddd; padding: 1rem; border-radius: 5px; margin-bottom: 1rem;">
+            <article style="border:1px solid #ddd; padding:1rem; border-radius:6px; margin-bottom:1rem;">
 
                 <!-- Autor -->
-                <a href="{% url 'users:profile' post.author.username %}"
-                   style="display: flex; align-items: center; gap: 0.5rem;
-                          text-decoration: none; color: inherit;">
+                <div style="display:flex; align-items:center; gap:.5rem;">
+                    <a href="{% url 'users:profile' post.author.username %}">
+                        {% if post.author.profile_image %}
+                            <img src="{{ post.author.profile_image.url }}"
+                                 style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+                        {% else %}
+                            <img src="https://ui-avatars.com/api/?name={{ post.author.username }}"
+                                 style="width:40px;height:40px;border-radius:50%;">
+                        {% endif %}
+                    </a>
 
-                    {% if post.author.profile_image %}
-                        <img src="{{ post.author.profile_image.url }}"
-                             alt="Foto de {{ post.author.username }}"
-                             style="width: 40px; height: 40px;
-                                    border-radius: 50%; object-fit: cover;">
-                    {% else %}
-                        <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random"
-                             alt="Avatar padrão"
-                             style="width: 40px; height: 40px; border-radius: 50%;">
-                    {% endif %}
-
-                    <strong>@{{ post.author.username }}</strong>
-                </a>
+                    <a href="{% url 'users:profile' post.author.username %}">
+                        <strong>@{{ post.author.username }}</strong>
+                    </a>
+                </div>
 
                 <p>{{ post.content }}</p>
-
-                <p>
-                    <small>Publicado em {{ post.created_at|date:"d/m/Y H:i" }}</small>
-                </p>
+                <small>{{ post.created_at|date:"d/m/Y H:i" }}</small>
 
                 {% if user.is_authenticated %}
-                    <!-- Like -->
-                    <button onclick="toggleLike({{ post.id }})">
-                        ❤️ Curtir
-                        (<span id="like-count-{{ post.id }}">{{ post.likes.count }}</span>)
-                    </button>
-
-                    <!-- Comentários -->
-                    <details style="margin-top: 0.5rem;">
-                        <summary>Comentários 💬</summary>
-
-                        <!-- Lista de comentários -->
-                        <div id="comments-{{ post.id }}" style="margin-top: 0.5rem;">
-                            {% for comment in post.comments.all %}
-                                <div style="display: flex; gap: 0.5rem;
-                                            margin-left: 1rem;
-                                            margin-bottom: 0.75rem;">
-
-                                    <a href="{% url 'users:profile' comment.user.username %}"
-                                       style="text-decoration: none;">
-
-                                        {% if comment.user.profile_image %}
-                                            <img src="{{ comment.user.profile_image.url }}"
-                                                 alt="Foto de {{ comment.user.username }}"
-                                                 style="width: 32px; height: 32px;
-                                                        border-radius: 50%; object-fit: cover;">
-                                        {% else %}
-                                            <img src="https://ui-avatars.com/api/?name={{ comment.user.username }}&background=random"
-                                                 alt="Avatar padrão"
-                                                 style="width: 32px; height: 32px; border-radius: 50%;">
-                                        {% endif %}
-                                    </a>
-
-                                    <div>
-                                        <a href="{% url 'users:profile' comment.user.username %}"
-                                           style="font-weight: bold;
-                                                  text-decoration: none;
-                                                  color: inherit;">
-                                            {{ comment.user.username }}
-                                        </a>
-                                        <span>{{ comment.content }}</span><br>
-                                        <small>{{ comment.created_at|date:"d/m/Y H:i" }}</small>
-                                    </div>
-                                </div>
-                            {% empty %}
-                                <p style="margin-left: 1rem;">Nenhum comentário ainda.</p>
-                            {% endfor %}
-                        </div>
-
-                        <!-- Novo comentário sem reload -->
-                        <form onsubmit="submitComment(event, {{ post.id }})"
-                              style="margin-top: 0.5rem;">
-                            {% csrf_token %}
-                            <textarea id="comment-content-{{ post.id }}"
-                                      rows="2"
-                                      placeholder="Escreva um comentário..."
-                                      required></textarea>
-                            <button type="submit">Enviar</button>
-                        </form>
-                    </details>
-                {% else %}
-                    <p><em>Faça login para curtir ou comentar.</em></p>
+                    <div style="margin-top:.5rem;">
+                        <button onclick="toggleLike({{ post.id }})">
+                            ❤️ Curtir (<span id="like-count-{{ post.id }}">{{ post.likes.count }}</span>)
+                        </button>
+                    </div>
                 {% endif %}
+
+                <!-- Comentários -->
+                <details style="margin-top:.5rem;">
+                    <summary>💬 Comentários</summary>
+
+                    {% for comment in post.comments.all %}
+                        <div style="display:flex; gap:.5rem; margin-left:1rem; margin-top:.5rem;">
+                            <a href="{% url 'users:profile' comment.user.username %}">
+                                {% if comment.user.profile_image %}
+                                    <img src="{{ comment.user.profile_image.url }}"
+                                         style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                                {% else %}
+                                    <img src="https://ui-avatars.com/api/?name={{ comment.user.username }}"
+                                         style="width:32px;height:32px;border-radius:50%;">
+                                {% endif %}
+                            </a>
+
+                            <div>
+                                <a href="{% url 'users:profile' comment.user.username %}">
+                                    <strong>@{{ comment.user.username }}</strong>
+                                </a>
+                                <p>{{ comment.content }}</p>
+                                <small>{{ comment.created_at|date:"d/m/Y H:i" }}</small>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p style="margin-left:1rem;">Nenhum comentário.</p>
+                    {% endfor %}
+                </details>
             </article>
+        {% empty %}
+            <p>Nenhum post encontrado.</p>
         {% endfor %}
     </div>
 </section>
 
-<!-- ================== JS ================== -->
 <script>
-/* CSRF */
-function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let cookie of cookies) {
-            cookie = cookie.trim();
-            if (cookie.startsWith(name + '=')) {
-                cookieValue = decodeURIComponent(cookie.slice(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
-const csrftoken = getCookie('csrftoken');
+const csrftoken = document.cookie.split('csrftoken=')[1];
 
-/* LIKE */
-function toggleLike(postId) {
-    fetch(`/api/posts/${postId}/like/`, {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': csrftoken
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        const span = document.getElementById(`like-count-${postId}`);
-        let count = parseInt(span.innerText);
-
-        if (data.status === 'liked') {
-            span.innerText = count + 1;
-        } else if (data.status === 'unliked') {
-            span.innerText = count - 1;
-        }
-    });
-}
-
-/* CRIAR POST */
-function submitPost(event) {
-    event.preventDefault();
-
-    const content = document.getElementById('post-content').value;
-
+function submitPost(e){
+    e.preventDefault();
     fetch('/api/posts/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrftoken
+        method:'POST',
+        headers:{
+            'Content-Type':'application/json',
+            'X-CSRFToken':csrftoken
         },
-        body: JSON.stringify({ content })
-    })
-    .then(() => location.reload());
+        body:JSON.stringify({
+            content:document.getElementById('post-content').value
+        })
+    }).then(()=>location.reload());
 }
 
-/* COMENTAR */
-function submitComment(event, postId) {
-    event.preventDefault();
-
-    const textarea = document.getElementById(`comment-content-${postId}`);
-    const content = textarea.value;
-
-    fetch('/api/comments/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrftoken
-        },
-        body: JSON.stringify({
-            content: content,
-            post: postId
-        })
+function toggleLike(id){
+    fetch(`/api/posts/${id}/like/`,{
+        method:'POST',
+        headers:{'X-CSRFToken':csrftoken}
     })
-    .then(res => res.json())
-    .then(data => {
-        const commentsDiv = document.getElementById(`comments-${postId}`);
-
-        commentsDiv.innerHTML += `
-        <div style="display: flex; gap: 0.5rem;
-                    margin-left: 1rem; margin-bottom: 0.75rem;">
-            <a href="/users/${data.user.username}/">
-                <img src="${data.user.profile_image ||
-                    'https://ui-avatars.com/api/?name=' + data.user.username}"
-                     style="width: 32px; height: 32px; border-radius: 50%;">
-            </a>
-            <div>
-                <a href="/users/${data.user.username}/"
-                   style="font-weight: bold; text-decoration: none; color: inherit;">
-                   ${data.user.username}
-                </a>
-                <span>${data.content}</span><br>
-                <small>agora</small>
-            </div>
-        </div>
-        `;
-
-        textarea.value = '';
+    .then(r=>r.json())
+    .then(d=>{
+        const span=document.getElementById(`like-count-${id}`);
+        span.innerText = d.likes;
     });
 }
 </script>
